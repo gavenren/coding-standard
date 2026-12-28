@@ -182,6 +182,15 @@ doSomething((new Response()));
 
 echo ~(1 - 1);
 
+echo ($a ** 3) ** 2;
+echo ($a . 'b')[0];
+echo ($a . 'b')::c();
+echo ($a . 'b')->c;
+echo ($a . 'b')?->c;
+echo ($a + $b) instanceof Collection;
+echo @($a . 'b');
+echo clone ($a + $b);
+
 // Must be last
 return true
 	? 100

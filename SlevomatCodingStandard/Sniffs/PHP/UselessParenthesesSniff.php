@@ -17,6 +17,7 @@ use function in_array;
 use function preg_match;
 use const T_ANON_CLASS;
 use const T_ARRAY_CAST;
+use const T_ASPERAND;
 use const T_BITWISE_AND;
 use const T_BITWISE_NOT;
 use const T_BITWISE_OR;
@@ -36,6 +37,7 @@ use const T_DIVIDE;
 use const T_DNUMBER;
 use const T_DOLLAR;
 use const T_DOUBLE_CAST;
+use const T_DOUBLE_COLON;
 use const T_EMPTY;
 use const T_EQUAL;
 use const T_EVAL;
@@ -44,6 +46,7 @@ use const T_FN;
 use const T_INCLUDE;
 use const T_INCLUDE_ONCE;
 use const T_INLINE_THEN;
+use const T_INSTANCEOF;
 use const T_INT_CAST;
 use const T_ISSET;
 use const T_LIST;
@@ -60,6 +63,7 @@ use const T_NULLSAFE_OBJECT_OPERATOR;
 use const T_OBJECT_CAST;
 use const T_OBJECT_OPERATOR;
 use const T_OPEN_PARENTHESIS;
+use const T_OPEN_SQUARE_BRACKET;
 use const T_PARENT;
 use const T_PLUS;
 use const T_POW;
@@ -476,6 +480,18 @@ class UselessParenthesesSniff implements Sniff
 			|| in_array($tokens[$pointerAfterParenthesisCloser]['code'], Tokens::BOOLEAN_OPERATORS, true)
 			|| $tokens[$pointerBeforeParenthesisOpener]['code'] === T_BOOLEAN_NOT
 		) {
+			return;
+		}
+
+		if (
+			in_array($tokens[$pointerBeforeParenthesisOpener]['code'], [T_ASPERAND, T_CLONE], true)
+			|| in_array(
+				$tokens[$pointerAfterParenthesisCloser]['code'],
+				[T_POW, T_INSTANCEOF, T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_OPEN_SQUARE_BRACKET],
+				true,
+			)
+		) {
+			// Would apply only to the nearest operand without parentheses
 			return;
 		}
 
