@@ -362,7 +362,10 @@ class EarlyExitSniff implements Sniff
 	private function getScopeCodePointers(File $phpcsFile, int $scopePointer): array
 	{
 		$tokens = $phpcsFile->getTokens();
-		return range($tokens[$scopePointer]['scope_opener'] + 1, $tokens[$scopePointer]['scope_closer'] - 1);
+		$startPointer = $tokens[$scopePointer]['scope_opener'] + 1;
+		$endPointer = $tokens[$scopePointer]['scope_closer'] - 1;
+
+		return $startPointer <= $endPointer ? range($startPointer, $endPointer) : [];
 	}
 
 	/**
