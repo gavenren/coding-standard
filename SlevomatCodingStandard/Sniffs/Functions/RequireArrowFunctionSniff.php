@@ -4,6 +4,7 @@ namespace SlevomatCodingStandard\Sniffs\Functions;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use PHP_CodeSniffer\Util\Tokens;
 use SlevomatCodingStandard\Helpers\FixerHelper;
 use SlevomatCodingStandard\Helpers\ScopeHelper;
 use SlevomatCodingStandard\Helpers\SniffSettingsHelper;
@@ -51,6 +52,10 @@ class RequireArrowFunctionSniff implements Sniff
 			return;
 		}
 
+		if ($tokens[TokenHelper::findNextEffective($phpcsFile, $returnPointer + 1)]['code'] === T_SEMICOLON) {
+			return;
+		}
+
 		$usePointer = TokenHelper::findNextEffective($phpcsFile, $tokens[$closurePointer]['parenthesis_closer'] + 1);
 		if ($tokens[$usePointer]['code'] === T_USE && TokenHelper::findNext(
 			$phpcsFile,
@@ -73,13 +78,22 @@ class RequireArrowFunctionSniff implements Sniff
 			}
 		}
 
+		$semicolonAfterReturn = $this->findSemicolon($phpcsFile, $returnPointer);
+
+		if (
+			$this->containsComment($phpcsFile, $tokens[$closurePointer]['parenthesis_closer'], $returnPointer)
+			|| $this->containsComment($phpcsFile, $semicolonAfterReturn, $tokens[$closurePointer]['scope_closer'])
+		) {
+			$phpcsFile->addError('Use arrow function.', $closurePointer, self::CODE_REQUIRED_ARROW_FUNCTION);
+			return;
+		}
+
 		$fix = $phpcsFile->addFixableError('Use arrow function.', $closurePointer, self::CODE_REQUIRED_ARROW_FUNCTION);
 		if (!$fix) {
 			return;
 		}
 
 		$pointerAfterReturn = TokenHelper::findNextNonWhitespace($phpcsFile, $returnPointer + 1);
-		$semicolonAfterReturn = $this->findSemicolon($phpcsFile, $returnPointer);
 		$usePointer = TokenHelper::findNext(
 			$phpcsFile,
 			T_USE,
@@ -119,6 +133,11 @@ class RequireArrowFunctionSniff implements Sniff
 		FixerHelper::removeBetweenIncluding($phpcsFile, $semicolonAfterReturn, $tokens[$closurePointer]['scope_closer']);
 
 		$phpcsFile->fixer->endChangeset();
+	}
+
+	private function containsComment(File $phpcsFile, int $startPointer, int $endPointer): bool
+	{
+		return TokenHelper::findNext($phpcsFile, Tokens::COMMENT_TOKENS, $startPointer + 1, $endPointer) !== null;
 	}
 
 	private function findSemicolon(File $phpcsFile, int $pointer): int

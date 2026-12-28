@@ -58,6 +58,20 @@ class RequireArrowFunctionSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testCommentsAreNotFixable(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireArrowFunctionComments.php', [
+			'enable' => true,
+		]);
+
+		self::assertSame(4, $report->getErrorCount());
+		self::assertSame(0, $report->getFixableCount());
+
+		foreach ([3, 8, 13, 17] as $line) {
+			self::assertSniffError($report, $line, RequireArrowFunctionSniff::CODE_REQUIRED_ARROW_FUNCTION);
+		}
+	}
+
 	public function testShouldNotReportIfSniffIsDisabled(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireArrowFunctionAllowNestedErrors.php', [
