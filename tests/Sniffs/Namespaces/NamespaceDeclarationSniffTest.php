@@ -86,6 +86,16 @@ class NamespaceDeclarationSniffTest extends TestCase
 		self::assertNoSniffErrorInFile($report);
 	}
 
+	public function testDisallowedBracketedSyntaxWithGlobalNamespaceNoErrors(): void
+	{
+		$report = self::checkFile(
+			__DIR__ . '/data/namespaceDeclarationDisallowedBracketedSyntaxWithGlobalNamespaceNoErrors.php',
+			[],
+			[NamespaceDeclarationSniff::CODE_DISALLOWED_BRACKETED_SYNTAX],
+		);
+		self::assertNoSniffErrorInFile($report);
+	}
+
 	public function testDisallowedBracketedSyntaxErrors(): void
 	{
 		$report = self::checkFile(
