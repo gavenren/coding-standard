@@ -43,10 +43,6 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			return;
 		}
 
-		$docCommentStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $docCommentOpenerPointer);
-		$docCommentEndPointer = TokenHelper::findLastTokenOnLine($phpcsFile, $tokens[$docCommentOpenerPointer]['comment_closer']);
-		$docComment = TokenHelper::getContent($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
-
 		$firstAttributeOpenerPointer = $attributeOpenerPointer;
 		do {
 			$nonWhitespacePointerBefore = TokenHelper::findPreviousNonWhitespace($phpcsFile, $firstAttributeOpenerPointer - 1);
@@ -58,8 +54,6 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			$firstAttributeOpenerPointer = $tokens[$nonWhitespacePointerBefore]['attribute_opener'];
 		} while (true);
 
-		$attributeStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $firstAttributeOpenerPointer);
-
 		$fix = $phpcsFile->addFixableError(
 			'Attribute should be placed after documentation comment.',
 			$attributeOpenerPointer,
@@ -70,6 +64,24 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 			return;
 		}
 
+		$docCommentCloserPointer = $tokens[$docCommentOpenerPointer]['comment_closer'];
+
+		if (
+			$this->isFirstOnLine($phpcsFile, $firstAttributeOpenerPointer)
+			&& $this->isFirstOnLine($phpcsFile, $docCommentOpenerPointer)
+			&& $this->isLastOnLine($phpcsFile, $docCommentCloserPointer)
+		) {
+			$attributeStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $firstAttributeOpenerPointer);
+			$docCommentStartPointer = TokenHelper::findFirstTokenOnLine($phpcsFile, $docCommentOpenerPointer);
+			$docCommentEndPointer = TokenHelper::findLastTokenOnLine($phpcsFile, $docCommentCloserPointer);
+			$docComment = TokenHelper::getContent($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
+		} else {
+			$attributeStartPointer = $firstAttributeOpenerPointer;
+			$docCommentStartPointer = $tokens[$attributeOpenerPointer]['attribute_closer'] + 1;
+			$docCommentEndPointer = $docCommentCloserPointer;
+			$docComment = TokenHelper::getContent($phpcsFile, $docCommentOpenerPointer, $docCommentCloserPointer) . ' ';
+		}
+
 		$phpcsFile->fixer->beginChangeset();
 
 		FixerHelper::addBefore($phpcsFile, $attributeStartPointer, $docComment);
@@ -77,6 +89,19 @@ class RequireAttributeAfterDocCommentSniff implements Sniff
 		FixerHelper::removeBetweenIncluding($phpcsFile, $docCommentStartPointer, $docCommentEndPointer);
 
 		$phpcsFile->fixer->endChangeset();
+	}
+
+	private function isFirstOnLine(File $phpcsFile, int $pointer): bool
+	{
+		return TokenHelper::findFirstNonWhitespaceOnLine($phpcsFile, $pointer) === $pointer;
+	}
+
+	private function isLastOnLine(File $phpcsFile, int $pointer): bool
+	{
+		$tokens = $phpcsFile->getTokens();
+		$nextPointer = TokenHelper::findNextNonWhitespace($phpcsFile, $pointer + 1);
+
+		return $nextPointer === null || $tokens[$nextPointer]['line'] !== $tokens[$pointer]['line'];
 	}
 
 }

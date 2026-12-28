@@ -26,6 +26,19 @@ class RequireAttributeAfterDocCommentSniffTest extends TestCase
 		self::assertAllFixedInFile($report);
 	}
 
+	public function testErrorsOnSameLine(): void
+	{
+		$report = self::checkFile(__DIR__ . '/data/requireAttributeAfterDocCommentSameLineErrors.php');
+
+		self::assertSame(5, $report->getErrorCount());
+
+		foreach ([3, 7, 9, 13, 15] as $line) {
+			self::assertSniffError($report, $line, RequireAttributeAfterDocCommentSniff::CODE_ATTRIBUTE_BEFORE_DOC_COMMENT);
+		}
+
+		self::assertAllFixedInFile($report);
+	}
+
 	public function testInvalidAttributePriorPhp80(): void
 	{
 		$report = self::checkFile(__DIR__ . '/data/requireAttributeAfterDocCommentInvalidAttribute.php');
